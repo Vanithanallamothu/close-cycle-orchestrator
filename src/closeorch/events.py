@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 VALID_EVENTS = ("started", "completed", "reopened")
@@ -18,6 +18,26 @@ VALID_EVENTS = ("started", "completed", "reopened")
 
 class EventError(ValueError):
     pass
+
+
+def normalize_timestamp(at: str) -> str:
+    """Normalize an event timestamp to naive UTC ISO format.
+
+    Close teams span timezones (a task started in New York can be
+    completed from Pune), and mixing offset-aware and naive timestamps
+    crashes datetime comparisons. Policy, applied at this boundary and
+    documented in the README: timestamps carrying an offset are
+    converted to UTC; naive timestamps are taken as already UTC. What
+    is stored is always naive UTC, so every later comparison and
+    duration is consistent.
+    """
+    try:
+        ts = datetime.fromisoformat(at)
+    except ValueError as exc:
+        raise EventError(f"bad timestamp {at!r}, expected ISO format") from exc
+    if ts.tzinfo is not None:
+        ts = ts.astimezone(timezone.utc).replace(tzinfo=None)
+    return ts.isoformat()
 
 
 @dataclass
@@ -82,10 +102,8 @@ class EventLog:
             raise EventError(f"event must be one of {VALID_EVENTS}")
         if task_id not in known_tasks:
             raise EventError(f"unknown task {task_id} for close {close_id}")
-        try:
-            ts = datetime.fromisoformat(at)
-        except ValueError as exc:
-            raise EventError(f"bad timestamp {at!r}, expected ISO format") from exc
+        at = normalize_timestamp(at)
+        ts = datetime.fromisoformat(at)
 
         state = self.task_states(close_id).get(task_id)
         if event == "started" and state and state.status != "pending":
