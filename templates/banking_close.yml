@@ -1,0 +1,62 @@
+# Example month-end close template for a banking/payments finance team.
+# 38 tasks across AP, AR, Payroll, Treasury, GL, Intercompany, FP&A, and
+# Reporting. SLA hours are working-effort estimates per task, not calendar
+# promises; the critical path computed from them is the shortest possible
+# close if nothing slips.
+
+name: banking-monthly-close
+tasks:
+  # -- Day -1 / Day 0: cutoffs
+  - {id: AP-010, name: AP invoice cutoff,             owner: ap_team,    area: AP,       sla_hours: 4}
+  - {id: AP-020, name: AP accrual for uninvoiced,     owner: ap_team,    area: AP,       sla_hours: 6,  depends_on: [AP-010]}
+  - {id: AR-010, name: AR billing cutoff,             owner: ar_team,    area: AR,       sla_hours: 4}
+  - {id: AR-020, name: AR unapplied cash review,      owner: ar_team,    area: AR,       sla_hours: 5,  depends_on: [AR-010]}
+  - {id: AR-030, name: Bad debt provision calc,       owner: ar_team,    area: AR,       sla_hours: 6,  depends_on: [AR-020]}
+  - {id: PR-010, name: Payroll register import,       owner: payroll,    area: Payroll,  sla_hours: 3}
+  - {id: PR-020, name: Payroll accruals and bonuses,  owner: payroll,    area: Payroll,  sla_hours: 5,  depends_on: [PR-010]}
+  - {id: FA-010, name: Fixed asset additions run,     owner: gl_team,    area: GL,       sla_hours: 3}
+  - {id: FA-020, name: Depreciation run,              owner: gl_team,    area: GL,       sla_hours: 2,  depends_on: [FA-010]}
+
+  # -- Treasury and cash
+  - {id: TR-010, name: Bank statements loaded,        owner: treasury,   area: Treasury, sla_hours: 2}
+  - {id: TR-020, name: Bank reconciliations,          owner: treasury,   area: Treasury, sla_hours: 10, depends_on: [TR-010]}
+  - {id: TR-030, name: FX revaluation run,            owner: treasury,   area: Treasury, sla_hours: 4,  depends_on: [TR-020, GL-010]}
+  - {id: TR-040, name: Interest accruals,             owner: treasury,   area: Treasury, sla_hours: 3,  depends_on: [TR-010]}
+
+  # -- Revenue (payments business)
+  - {id: RV-010, name: Settlement files reconciled,   owner: rev_ops,    area: Revenue,  sla_hours: 8}
+  - {id: RV-020, name: Interchange revenue calc,      owner: rev_ops,    area: Revenue,  sla_hours: 6,  depends_on: [RV-010]}
+  - {id: RV-030, name: Rebates and incentives accrual, owner: rev_ops,   area: Revenue,  sla_hours: 7,  depends_on: [RV-020]}
+  - {id: RV-040, name: Deferred revenue schedule,     owner: rev_ops,    area: Revenue,  sla_hours: 4,  depends_on: [RV-020]}
+
+  # -- GL core
+  - {id: GL-010, name: Subledger close checkpoint,    owner: gl_team,    area: GL,       sla_hours: 2,  depends_on: [AP-020, AR-030, PR-020, FA-020]}
+  - {id: GL-020, name: Standard journal pack posted,  owner: gl_team,    area: GL,       sla_hours: 6,  depends_on: [GL-010]}
+  - {id: GL-030, name: Allocations run,               owner: gl_team,    area: GL,       sla_hours: 4,  depends_on: [GL-020]}
+  - {id: GL-040, name: Manual journal review queue,   owner: controller, area: GL,       sla_hours: 5,  depends_on: [GL-020]}
+  - {id: GL-050, name: Trial balance review,          owner: controller, area: GL,       sla_hours: 6,  depends_on: [GL-030, GL-040, TR-030, TR-040, RV-030, RV-040]}
+
+  # -- Intercompany
+  - {id: IC-010, name: Intercompany invoices issued,  owner: ic_team,    area: IC,       sla_hours: 4,  depends_on: [GL-010]}
+  - {id: IC-020, name: Intercompany matching,         owner: ic_team,    area: IC,       sla_hours: 8,  depends_on: [IC-010]}
+  - {id: IC-030, name: IC imbalance resolution,       owner: ic_team,    area: IC,       sla_hours: 6,  depends_on: [IC-020]}
+
+  # -- Consolidation and reporting
+  - {id: CO-010, name: Entity packages submitted,     owner: entities,   area: Consol,   sla_hours: 8,  depends_on: [GL-050, IC-030]}
+  - {id: CO-020, name: Consolidation run,             owner: consol,     area: Consol,   sla_hours: 4,  depends_on: [CO-010]}
+  - {id: CO-030, name: Eliminations review,           owner: consol,     area: Consol,   sla_hours: 5,  depends_on: [CO-020]}
+  - {id: CO-040, name: Consolidated TB locked,        owner: controller, area: Consol,   sla_hours: 3,  depends_on: [CO-030]}
+
+  # -- FP&A and management reporting
+  - {id: FP-010, name: Flash P&L to leadership,       owner: fpa,        area: FPA,      sla_hours: 4,  depends_on: [GL-050]}
+  - {id: FP-020, name: Variance analysis pack,        owner: fpa,        area: FPA,      sla_hours: 8,  depends_on: [CO-040]}
+  - {id: FP-030, name: KPI scorecards refreshed,      owner: fpa,        area: FPA,      sla_hours: 4,  depends_on: [CO-040]}
+  - {id: FP-040, name: Management commentary drafted, owner: fpa,        area: FPA,      sla_hours: 6,  depends_on: [FP-020, FP-030]}
+
+  # -- Controls and sign-off
+  - {id: CT-010, name: Balance sheet recs certified,  owner: controller, area: Controls, sla_hours: 8,  depends_on: [CO-040]}
+  - {id: CT-020, name: JE exception review,           owner: audit_liais, area: Controls, sla_hours: 5, depends_on: [GL-040]}
+  - {id: CT-030, name: Close checklist sign-off,      owner: cfo_office, area: Controls, sla_hours: 2,  depends_on: [CT-010, CT-020, FP-040]}
+  - {id: RP-010, name: Board pack tables refreshed,   owner: reporting,  area: Report,   sla_hours: 5,  depends_on: [CO-040]}
+  - {id: RP-020, name: Regulatory schedules updated,  owner: reporting,  area: Report,   sla_hours: 7,  depends_on: [CO-040]}
+  - {id: RP-030, name: Reporting package archived,    owner: reporting,  area: Report,   sla_hours: 2,  depends_on: [RP-010, RP-020, CT-030]}
